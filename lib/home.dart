@@ -27,11 +27,11 @@ class _GalleryHomeState extends State<GalleryHome> {
       for (final x in remote) x.id: x,
       for (final x in local) x.id: x,
     }.values;
-    final sharedIds = remote
-        .where((x) => x.token != null)
+    final serverIds = remote
+        .where((x) => tab != 2 || x.token != null)
         .map((x) => x.id)
         .toSet();
-    return items.where((x) => tab == 0 || sharedIds.contains(x.id)).toList()
+    return items.where((x) => tab == 0 || serverIds.contains(x.id)).toList()
       ..sort((a, b) => b.created.compareTo(a.created));
   }
 
@@ -115,6 +115,8 @@ class _GalleryHomeState extends State<GalleryHome> {
   }
 
   Future<void> importFiles() async {
+    final toServer = tab == 1;
+    if (toServer && vault == null && await connect() == null) return;
     final picked = await ImagePicker().pickMultipleMedia(
       requestFullMetadata: false,
     );
@@ -132,13 +134,13 @@ class _GalleryHomeState extends State<GalleryHome> {
       if (mounted) {
         setState(() {
           local = list;
-          tab = 0;
+          tab = toServer ? 1 : 0;
           filter = 0;
         });
       }
     }
     final server = vault;
-    if (server == null || !server.isCloud) {
+    if (server == null || (!server.isCloud && !toServer)) {
       message('端末に保存しました。クラウド保存は右上の保存先設定から接続できます。');
       return;
     }
@@ -279,7 +281,11 @@ class _GalleryHomeState extends State<GalleryHome> {
                             ],
                           ),
                           const SizedBox(height: 22),
-                          SkyCard(items: all, shared: tab == 1),
+                          SkyCard(
+                            items: all,
+                            shared: tab == 2,
+                            server: tab == 1,
+                          ),
                           const SizedBox(height: 26),
                           Wrap(
                             alignment: WrapAlignment.spaceBetween,
@@ -288,20 +294,20 @@ class _GalleryHomeState extends State<GalleryHome> {
                             runSpacing: 8,
                             children: [
                               Text(
-                                tab == 0 ? 'ライブラリ' : '共有リンク',
+                                ['ライブラリ', 'サーバー', '共有リンク'][tab],
                                 style: const TextStyle(
                                   fontSize: 25,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: -1,
                                 ),
                               ),
-                              if (tab == 0)
+                              if (tab != 2)
                                 FilledButton.icon(
                                   onPressed: busy
                                       ? null
                                       : () => run(importFiles),
                                   icon: const Icon(Icons.add, size: 18),
-                                  label: const Text('写真・動画を追加'),
+                                  label: Text(tab == 1 ? 'アップロード' : '写真・動画を追加'),
                                 ),
                             ],
                           ),
@@ -349,7 +355,7 @@ class _GalleryHomeState extends State<GalleryHome> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
-                              tab == 1
+                              tab == 2
                                   ? Icons.link
                                   : Icons.photo_library_outlined,
                               color: accent,
@@ -359,8 +365,12 @@ class _GalleryHomeState extends State<GalleryHome> {
                             Text(
                               busy
                                   ? '読み込み中…'
-                                  : tab == 1
+                                  : tab == 2
                                   ? '共有中の${['ファイル', '写真', '動画'][filter]}はありません'
+                                  : tab == 1
+                                  ? (vault == null
+                                        ? 'サーバーが未接続です'
+                                        : '保存済みの${['ファイル', '写真', '動画'][filter]}はありません')
                                   : '${['写真や動画', '写真', '動画'][filter]}がまだありません',
                               textAlign: TextAlign.center,
                               style: const TextStyle(
@@ -372,8 +382,10 @@ class _GalleryHomeState extends State<GalleryHome> {
                               Padding(
                                 padding: const EdgeInsets.only(top: 7),
                                 child: Text(
-                                  tab == 1
+                                  tab == 2
                                       ? 'ファイルの「その他」からリンクを作成できます。'
+                                      : tab == 1
+                                      ? '「アップロード」で写真や動画をサーバーに保存できます。'
                                       : '「写真・動画を追加」から選べます。',
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
@@ -493,6 +505,11 @@ class _GalleryHomeState extends State<GalleryHome> {
             icon: Icon(Icons.grid_view_outlined),
             selectedIcon: Icon(Icons.grid_view_rounded),
             label: 'ライブラリ',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.cloud_outlined),
+            selectedIcon: Icon(Icons.cloud),
+            label: 'サーバー',
           ),
           NavigationDestination(icon: Icon(Icons.link_rounded), label: '共有リンク'),
         ],

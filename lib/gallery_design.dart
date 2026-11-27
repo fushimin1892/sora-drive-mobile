@@ -9,9 +9,15 @@ const accent = Color(0xff544584);
 const paper = Color(0xfffaf9fc);
 
 class SkyCard extends StatelessWidget {
-  const SkyCard({super.key, required this.items, required this.shared});
+  const SkyCard({
+    super.key,
+    required this.items,
+    required this.shared,
+    this.server = false,
+  });
   final List<MediaItem> items;
   final bool shared;
+  final bool server;
   @override
   Widget build(BuildContext context) {
     final bytes = items.fold(0, (n, item) => n + item.size);
@@ -31,13 +37,19 @@ class SkyCard extends StatelessWidget {
                     Icon(
                       shared
                           ? Icons.link_rounded
+                          : server
+                          ? Icons.cloud_outlined
                           : Icons.photo_library_outlined,
                       color: Colors.white,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      shared ? '共有中のファイル' : 'コレクション',
+                      shared
+                          ? '共有中のファイル'
+                          : server
+                          ? 'サーバーに保存済み'
+                          : 'コレクション',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,

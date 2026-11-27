@@ -6,7 +6,7 @@ flutter pub get --enforce-lockfile
 flutter build ios --release --no-codesign --no-pub
 app="$PWD/build/ios/iphoneos/Runner.app"
 executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
-lipo -verify_arch arm64 "$app/$executable"
+lipo "$app/$executable" -verify_arch arm64
 xcrun vtool -show-build "$app/$executable" | grep -Eq 'platform[[:space:]]+IOS$'
 test -f "$app/Frameworks/Flutter.framework/Flutter"
 test -f "$app/Frameworks/App.framework/App"
